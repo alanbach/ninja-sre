@@ -1,0 +1,169 @@
+name: ninja-sre
+title: Ninja SRE - Cloud Incident Simulator
+contact: mailto:alan@technotux.org
+license: CC0-1.0
+base: core24
+version: '0.51'
+summary: Retro cloud incident simulator for OpenStack admins and SREs
+icon: snap/gui/ninja-sre.png
+description: |
+  Ninja SRE is a retro-styled educational incident-response game for
+  OpenStack administrators and site reliability engineers.
+
+  Investigate 56 simulated incidents spanning Linux, networking, Neutron,
+  OVN/OVS, Nova, Placement, RabbitMQ, databases, Cinder, Ceph, Octavia,
+  SR-IOV and hardware offload. Follow evidence across a simulated jump host,
+  controllers, computes, storage nodes and virtual machines, then repair and
+  validate the fault before declaring the incident resolved.
+
+  The game is written in C, renders its own 1280x720 software framebuffer,
+  supports Wayland and X11 through SDL2, and requires no special GPU.
+
+  Created by Alan Baghumian.
+grade: stable
+confinement: strict
+
+# Both executables link to SDL2, which is staged under usr/lib/<triplet>.
+# libpulse0 additionally keeps libpulsecommon in the private pulseaudio/
+# subdirectory. Include BOTH, preserving Snapcraft/snapd's default paths.
+# $CRAFT_ARCH_TRIPLET_BUILD_FOR is evaluated for amd64/arm64 at build time.
+environment:
+  LD_LIBRARY_PATH: "$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/pulseaudio:$SNAP/usr/lib:$LD_LIBRARY_PATH"
+  # ALSA fallback reads these files from the confined snap, never host /usr.
+  ALSA_CONFIG_PATH: "$SNAP/usr/share/alsa/alsa.conf"
+  ALSA_CONFIG_DIR: "$SNAP/usr/share/alsa"
+
+# The graphics drivers are supplied by mesa-2404 via the standard Core 24
+# gpu-2404 content interface (instead of bundling hardware-specific drivers).
+# This applies even though the game renders its framebuffer in software:
+# SDL2 still uses X11/Wayland display libraries.
+plugs:
+  gpu-2404:
+    interface: content
+    target: $SNAP/gpu-2404
+    default-provider: mesa-2404
+
+layout:
+  /usr/share/X11/XErrorDB:
+    symlink: $SNAP/gpu-2404/X11/XErrorDB
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  ninja-sre:
+    command-chain:
+      - bin/ninja-sre-audio-wrapper
+      - bin/gpu-2404-wrapper
+    command: usr/bin/ninja-sre
+    environment:
+      # Keep the campaign save across snap revisions while leaving the host
+      # filesystem untouched outside the snap's own user-data area.
+      XDG_STATE_HOME: $SNAP_USER_COMMON/state
+      # PulseAudio works with PulseAudio and PipeWire-Pulse on the host;
+      # do not probe raw ALSA first inside strict confinement.
+      SDL_AUDIODRIVER: pulseaudio
+    plugs:
+      - desktop
+      - desktop-legacy
+      - wayland
+      - x11
+      - audio-playback
+      - opengl
+      - gpu-2404
+      - network
+
+  ninja-sre-leaderboard:
+    command-chain:
+      - bin/gpu-2404-wrapper
+    command: usr/bin/ninja-sre-leaderboard
+    plugs:
+      - desktop
+      - desktop-legacy
+      - wayland
+      - x11
+      - opengl
+      - gpu-2404
+      - network
+      - network-bind
+
+parts:
+  ninja-sre:
+    plugin: nil
+    source: .
+    build-packages:
+      - gcc
+      - make
+      - pkg-config
+      - libsdl2-dev
+    stage-packages:
+      - libsdl2-2.0-0
+      - libpulse0   # PulseAudio client + private libpulsecommon-16.1.so
+      - libasound2-data  # /usr/share/alsa/alsa.conf for optional ALSA fallback
+    override-build: |
+      make -j"$(nproc)"
+      install -Dm755 ninja-sre "$CRAFT_PART_INSTALL/usr/bin/ninja-sre"
+      install -Dm755 ninja-sre-leaderboard "$CRAFT_PART_INSTALL/usr/bin/ninja-sre-leaderboard"
+      install -Dm755 snap/local/ninja-sre-audio-wrapper "$CRAFT_PART_INSTALL/bin/ninja-sre-audio-wrapper"
+    # These libraries are included via indirect stage-packages but are not
+    # needed at runtime. SDL2 does not link to libpulse-simple, and the ICU
+    # I/O and test libraries are not used by this game.
+    prime:
+      - -usr/lib/*/libicuio.so*
+      - -usr/lib/*/libicutest.so*
+      - -usr/lib/*/libpulse-simple.so*
+    # Refuse to publish a Snap missing either of the runtime libraries that
+    # have previously caused startup failures. This runs after staging.
+    override-prime: |
+      craftctl default
+      triplet="$CRAFT_ARCH_TRIPLET_BUILD_FOR"
+      libdir="$CRAFT_PRIME/usr/lib/$triplet"
+      if [ ! -e "$libdir/libSDL2-2.0.so.0" ]; then
+        echo "ERROR: SDL2 runtime missing from snap: $libdir/libSDL2-2.0.so.0" >&2
+        exit 1
+      fi
+      if ! ls "$libdir"/pulseaudio/libpulsecommon-*.so >/dev/null 2>&1; then
+        echo "ERROR: PulseAudio private runtime missing from snap: $libdir/pulseaudio" >&2
+        exit 1
+      fi
+      if [ ! -f "$CRAFT_PRIME/usr/share/alsa/alsa.conf" ]; then
+        echo "ERROR: ALSA configuration not staged in snap" >&2
+        exit 1
+      fi
+      if [ ! -x "$CRAFT_PRIME/bin/ninja-sre-audio-wrapper" ]; then
+        echo "ERROR: PulseAudio environment wrapper missing from snap" >&2
+        exit 1
+      fi
+
+  # Use Canonical's Core 24 GPU helpers to remove libraries/drivers already
+  # supplied by mesa-2404. This avoids duplicated hardware drivers and
+  # fixes Snapcraft's GPU linter warnings without suppressing the linter.
+  # Keep this part AFTER ninja-sre so cleanup sees the complete staged tree.
+  gpu-2404:
+    after: [ninja-sre]
+    source: https://github.com/canonical/gpu-snap.git
+    plugin: dump
+    override-prime: |
+      craftctl default
+      "${CRAFT_PART_SRC}/bin/gpu-2404-cleanup" mesa-2404
+      # Check again after cleanup: these are actual hard runtime dependencies.
+      libdir="$CRAFT_PRIME/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR"
+      test -e "$libdir/libSDL2-2.0.so.0" || {
+        echo "ERROR: GPU cleanup removed staged SDL2 runtime" >&2
+        exit 1
+      }
+      ls "$libdir"/pulseaudio/libpulsecommon-*.so >/dev/null 2>&1 || {
+        echo "ERROR: GPU cleanup removed private PulseAudio runtime" >&2
+        exit 1
+      }
+      test -f "$CRAFT_PRIME/usr/share/alsa/alsa.conf" || {
+        echo "ERROR: GPU cleanup removed ALSA configuration" >&2
+        exit 1
+      }
+      test -x "$CRAFT_PRIME/bin/ninja-sre-audio-wrapper" || {
+        echo "ERROR: GPU cleanup removed audio wrapper" >&2
+        exit 1
+      }
+    prime:
+      - bin/gpu-2404-wrapper

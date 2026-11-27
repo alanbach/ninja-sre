@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Ninja SRE Leaderboard Server
+Comment=Optional ephemeral multiplayer leaderboard for Ninja SRE
+Exec=ninja-sre.ninja-sre-leaderboard
+Icon=${SNAP}/meta/gui/ninja-sre.png
+Terminal=false
+Type=Application
+Categories=Game;Education;Network;
+Keywords=Ninja SRE;Leaderboard;OpenStack;SRE;Multiplayer;
+StartupNotify=true

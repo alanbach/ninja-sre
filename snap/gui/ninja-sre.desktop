@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Ninja SRE
+Comment=Cloud Incident Simulator for OpenStack administrators and SREs
+Exec=ninja-sre
+Icon=${SNAP}/meta/gui/ninja-sre.png
+Terminal=false
+Type=Application
+Categories=Game;Education;
+Keywords=OpenStack;SRE;Linux;Cloud;Troubleshooting;Incident;Operations;
+StartupNotify=true
