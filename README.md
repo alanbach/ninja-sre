@@ -93,6 +93,8 @@ Additional commands:
 ./ninja-sre --self-test                 # Campaign regression tests
 ./ninja-sre-leaderboard --self-test     # Leaderboard regression tests
 make audit                              # Inspect scenario evidence rules
+make format                             # Reformat source (requires clang-format)
+make format-check                       # Check formatting (requires clang-format)
 make clean                              # Remove locally built objects/binaries
 make install                            # Install game + leaderboard to /usr/local/bin
 make uninstall                          # Remove installed binaries
@@ -161,13 +163,13 @@ The campaign automatically resumes saved progress on normal startup. Your first 
 Start a server in another terminal:
 
 ```bash
-ninja-sre-leaderboard
+./ninja-sre-leaderboard
 ```
 
 Or run it without a graphical window:
 
 ```bash
-ninja-sre-leaderboard --headless --bind 0.0.0.0 --port 4747
+./ninja-sre-leaderboard --headless --bind 0.0.0.0 --port 4747
 ```
 
 Inside the game's simulated terminal, connect with:
@@ -201,6 +203,7 @@ ninja-sre-0.51/
 │   └── audit_scenarios.py   # Scenario evidence audit
 ├── assets/
 │   └── screenshots/         # Four screenshots linked from this README
+├── .clang-format               # Shared C formatting rules
 ├── Makefile
 ├── README.md
 └── CHANGELOG.md
@@ -208,9 +211,31 @@ ninja-sre-0.51/
 
 The only standalone images are the **required Snap icon** and the **four README screenshots**. Gameplay art and sounds are embedded in the C source. Build outputs, old screenshots, and historical test logs are intentionally excluded from this repository package.
 
+## Source formatting and contributions
+
+This repository uses a shared `.clang-format` configuration (4-space indentation,
+readable control flow, and consistent spacing). The source is organized around
+three main areas: the game and simulated incidents (`game.c` and `scenarios.c`),
+the host-local command model (`host_model.c`), and the optional leaderboard
+client/server (`leaderboard_client.c`, `leaderboard_server.c`, and
+`leaderboard_proto.c`).
+
+To apply formatting in a development checkout:
+
+```bash
+sudo apt install -y clang-format
+make format
+make format-check
+```
+
+The large static pixel-art and font tables in `src/boot_scene.c`, `src/font.c`,
+and `src/term_font.c` are intentionally excluded from automatic formatting.
+For behavior changes, run `make`, `./ninja-sre --self-test`,
+`./ninja-sre-leaderboard --self-test`, and `make audit`.
+
 ## License and contact
 
 **Ninja SRE project source and original artwork:** [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (public-domain dedication), as declared in `snap/snapcraft.yaml`. Third-party tools, libraries, and Snap content providers retain their own licenses.
 
-**Creator:** Alan Baghumian · **Contact:** alan@technotux.org
+**Creator:** Alan Baghumian · **Contact:** alan@technotux.org  
 **Snap Store:** [snapcraft.io/ninja-sre](https://snapcraft.io/ninja-sre)

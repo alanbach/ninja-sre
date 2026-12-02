@@ -1,6 +1,16 @@
 # Changelog
 
-Notable changes to **Ninja SRE — Cloud Incident Simulator**. Version `0.51` is the current release in this repository.
+## 0.51 — Source readability refresh (maintenance)
+
+- Expanded compressed C source into consistently indented, readable functions.
+- Added focused comments to the simulation, host model, save system, and leaderboard protocol.
+- Added `.clang-format` and optional `make format` / `make format-check` targets.
+- Updated the scenario audit to recognize both compact and formatted initializers.
+- Preserved all 56 built-in incidents, the 172 evidence rules, Snap packaging,
+  install targets, and GitHub screenshots. No gameplay changes intended.
+
+
+Notable changes to **Ninja SRE — Cloud Incident Simulator**. Version `0.51` is the current release in this repository; the separately developed `0.60` custom-scenario server is not included.
 
 ## [0.51] — Release updates
 

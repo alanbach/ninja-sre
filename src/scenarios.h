@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 typedef enum {
-    VIS_LINUX=0,
+    VIS_LINUX = 0,
     VIS_STORAGE,
     VIS_VLAN,
     VIS_MTU,
@@ -54,7 +54,7 @@ typedef struct {
 
 const ScenarioInfo *scenario_get(int index);
 size_t scenario_count(void);
-const EvidenceRule *scenario_match_evidence(int index,const char *cmd);
-size_t scenario_collect_completions(int index,const char **out,size_t cap);
+const EvidenceRule *scenario_match_evidence(int index, const char *cmd);
+size_t scenario_collect_completions(int index, const char **out, size_t cap);
 
 #endif

@@ -48,3 +48,15 @@ snap:
 	snapcraft
 
 .PHONY: snap
+
+# Contributor tooling (requires clang-format; not needed for compilation).
+# The generated pixel-art and font tables are intentionally excluded.
+FORMAT_SOURCES := $(filter-out src/boot_scene.c src/term_font.c src/font.c,$(wildcard src/*.c)) $(wildcard src/*.h)
+
+format:
+	clang-format -i $(FORMAT_SOURCES)
+
+format-check:
+	clang-format --dry-run --Werror $(FORMAT_SOURCES)
+
+.PHONY: format format-check
