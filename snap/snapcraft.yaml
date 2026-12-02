@@ -22,12 +22,6 @@ description: |
   Created by Alan Baghumian.
 grade: stable
 confinement: strict
-issues:
-  - https://github.com/alanbach/ninja-sre/issues
-source-code:
-  - https://github.com/alanbach/ninja-sre
-website:
-  - https://github.com/alanbach/ninja-sre
 
 # Both executables link to SDL2, which is staged under usr/lib/<triplet>.
 # libpulse0 additionally keeps libpulsecommon in the private pulseaudio/

@@ -1,0 +1,20 @@
+# Compiled native outputs
+/ninja-sre
+/ninja-sre-leaderboard
+*.o
+*.a
+*.so
+
+# Snapcraft build artifacts
+*.snap
+*.assert
+/parts/
+/prime/
+/stage/
+/snapcraft.yaml.lock
+
+# Local generated artifacts
+*.ppm
+__pycache__/
+*.pyc
+.DS_Store
